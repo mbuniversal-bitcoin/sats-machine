@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Sats Machine — Live Bitcoin Price, Sats Converter &amp; Halving Countdown</title>
+<meta name="description" content="Live Bitcoin price in dollars and sats, a dollar-to-satoshi converter, and the next halving countdown. Republished automatically every 6 hours by a machine that never sleeps.">
+<link rel="canonical" href="https://YOUR-USERNAME.github.io/sats-machine/">
+<meta property="og:title" content="The Sats Machine — Live Bitcoin Data, Running Itself">
+<meta property="og:description" content="Live BTC price, satoshi converter and halving countdown, rebuilt automatically every 6 hours.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://YOUR-USERNAME.github.io/sats-machine/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"The Sats Machine","url":"https://YOUR-USERNAME.github.io/sats-machine/","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Live Bitcoin price, satoshi converter and halving countdown, rebuilt automatically every 6 hours."}
+</script>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+
+<nav><a href="/sats-machine/">Home</a><a href="sats.html">Sats converter</a><a href="halving.html">Halving countdown</a><a href="log.html">Ledger</a></nav>
+
+<span class="tag"><span class="dot"></span>MACHINE ONLINE · REPUBLISHES EVERY 6 HOURS</span>
+<h1>The Sats Machine</h1>
+<p>Live Bitcoin data, rebuilt and reposted by a script that never sleeps. No owner watching. No dashboard to babysit.</p>
+
+<div class="panel">
+  <div class="price" id="px">—</div>
+  <div class="row">
+    <div class="cell"><span>24h</span><b id="chg">—</b></div>
+    <div class="cell"><span>Sats per $1</span><b id="spd">—</b></div>
+    <div class="cell"><span>Block height</span><b id="hgt">—</b></div>
+    <div class="cell"><span>Next halving</span><b id="hlv">—</b></div>
+  </div>
+  <input id="usd" type="number" placeholder="Type dollars to convert to sats" inputmode="decimal">
+  <div class="mono" id="out" style="margin-top:10px">—</div>
+</div>
+
+<h2>Feed the machine</h2>
+<div class="panel zap">
+  <canvas id="qr" width="150" height="150"></canvas>
+  <div style="flex:1;min-width:200px">
+    <div style="font-weight:700;margin-bottom:6px">Zap the machine</div>
+    <div class="mono" id="addr">you@walletofsatoshi.com</div>
+    <div class="row">
+      <button onclick="copyAddr()">Copy address</button>
+      <button class="ghost" onclick="openLn()">Open in wallet</button>
+    </div>
+    <div class="mono" style="margin-top:10px;font-size:11px">Every zap buys the machine another month of running.</div>
+  </div>
+</div>
+
+<h2>Get your name on the wall</h2>
+<div class="panel">
+  <p style="margin-top:0">Zap <b>2,500 sats</b> with your name in the message and you go on the supporters wall below, permanently. 25,000 sats puts your logo in the sponsor slot for a month.</p>
+  <div class="wall"><span>waiting for the first name</span></div>
+</div>
+
+<h2>How this runs without me</h2>
+<ol>
+  <li><b>A free timer.</b> GitHub's scheduler fires the engine every 6 hours, forever, for free.</li>
+  <li><b>The engine wakes up.</b> It pulls the live price and block height, writes a fresh page, and commits it.</li>
+  <li><b>It publishes itself.</b> A short post goes to the Nostr network pointing back here, and pings search engines.</li>
+  <li><b>The log is public.</b> Every run is timestamped in the <a href="log.html">Proof of Machine</a> ledger. Nothing is hidden.</li>
+</ol>
+
+<h2>Sponsor slot</h2>
+<div class="sponsor">Your logo and link, seen by every visitor. <b>Sold for sats.</b> One sponsor at a time — zap and say hello.</div>
+
+<h2>Tools</h2>
+<ul>
+  <li><a href="sats.html">Dollar to satoshi converter</a> — and a table of what common amounts buy.</li>
+  <li><a href="halving.html">Bitcoin halving countdown</a> — supply issuance, block by block.</li>
+</ul>
+
+<h2>Start stacking</h2>
+<div class="aff">
+  <a href="https://walletofsatoshi.com" rel="sponsored noopener" target="_blank">Wallet of Satoshi</a>
+  <a href="https://www.lolli.com" rel="sponsored noopener" target="_blank">Lolli — BTC cashback</a>
+  <a href="https://foldapp.com" rel="sponsored noopener" target="_blank">Fold — sats on purchases</a>
+  <a href="https://stacker.news" rel="sponsored noopener" target="_blank">Stacker News</a>
+</div>
+<p class="mono" style="font-size:11px">Swap these for your own referral links once you have them — that's where the affiliate money is.</p>
+
+<div class="foot">
+  Data: mempool.space. Rebuilt by <code>scripts/engine.mjs</code>. <a href="log.html">Proof of Machine ledger →</a><br>
+  Not financial advice. Price can go anywhere.
+</div>
+
+<script src="app.js"></script>
+<script>
+wireZap("you@walletofsatoshi.com");
+let price=null;
+async function tick(){
+  const p=await getPrice();
+  if(p){
+    const prev=price;price=p;
+    document.getElementById('px').innerHTML='$'+money(p)+' <small>BTC / USD</small>';
+    const c=document.getElementById('chg');const d=prev?((p-prev)/prev*100):0;
+    c.textContent=(d>=0?'+':'')+d.toFixed(2)+'%';c.className=d>=0?'up':'down';
+    document.getElementById('spd').textContent=money(1e8/p);
+    convert();
+  }
+  const h=await getHeight();
+  if(h){document.getElementById('hgt').textContent=money(h);
+    document.getElementById('hlv').textContent=money(Math.max(0,1050000-h))+' blocks';}
+}
+function convert(){
+  const v=parseFloat(document.getElementById('usd').value||0);
+  const out=document.getElementById('out');
+  if(!price||!v){out.textContent='—';return}
+  out.textContent='= '+money(v*1e8/price)+' sats';
+}
+document.getElementById('usd').addEventListener('input',convert);
+tick();setInterval(tick,60000);
+</script>
+</body>
+</html>
