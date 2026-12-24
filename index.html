@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Sats Machine — Live Bitcoin Price, Sats Converter &amp; Halving Countdown</title>
 <meta name="description" content="Live Bitcoin price in dollars and sats, a dollar-to-satoshi converter, and the next halving countdown. Republished automatically every 6 hours by a machine that never sleeps.">
-<link rel="canonical" href="https://YOUR-USERNAME.github.io/sats-machine/">
+<link rel="canonical" href="https://mbuniversal-bitcoin.github.io/sats-machine/">
 <meta property="og:title" content="The Sats Machine — Live Bitcoin Data, Running Itself">
 <meta property="og:description" content="Live BTC price, satoshi converter and halving countdown, rebuilt automatically every 6 hours.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://YOUR-USERNAME.github.io/sats-machine/">
+<meta property="og:url" content="https://mbuniversal-bitcoin.github.io/sats-machine/">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"The Sats Machine","url":"https://YOUR-USERNAME.github.io/sats-machine/","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Live Bitcoin price, satoshi converter and halving countdown, rebuilt automatically every 6 hours."}
+{"@context":"https://schema.org","@type":"WebApplication","name":"The Sats Machine","url":"https://mbuniversal-bitcoin.github.io/sats-machine/","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Live Bitcoin price, satoshi converter and halving countdown, rebuilt automatically every 6 hours."}
 </script>
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
@@ -42,7 +42,7 @@
   <canvas id="qr" width="150" height="150"></canvas>
   <div style="flex:1;min-width:200px">
     <div style="font-weight:700;margin-bottom:6px">Zap the machine</div>
-    <div class="mono" id="addr">you@walletofsatoshi.com</div>
+    <div class="mono" id="addr">frayedcake430@walletofsatoshi.com</div>
     <div class="row">
       <button onclick="copyAddr()">Copy address</button>
       <button class="ghost" onclick="openLn()">Open in wallet</button>
@@ -74,15 +74,6 @@
   <li><a href="halving.html">Bitcoin halving countdown</a> — supply issuance, block by block.</li>
 </ul>
 
-<h2>Start stacking</h2>
-<div class="aff">
-  <a href="https://walletofsatoshi.com" rel="sponsored noopener" target="_blank">Wallet of Satoshi</a>
-  <a href="https://www.lolli.com" rel="sponsored noopener" target="_blank">Lolli — BTC cashback</a>
-  <a href="https://foldapp.com" rel="sponsored noopener" target="_blank">Fold — sats on purchases</a>
-  <a href="https://stacker.news" rel="sponsored noopener" target="_blank">Stacker News</a>
-</div>
-<p class="mono" style="font-size:11px">Swap these for your own referral links once you have them — that's where the affiliate money is.</p>
-
 <div class="foot">
   Data: mempool.space. Rebuilt by <code>scripts/engine.mjs</code>. <a href="log.html">Proof of Machine ledger →</a><br>
   Not financial advice. Price can go anywhere.
@@ -90,30 +81,41 @@
 
 <script src="app.js"></script>
 <script>
-wireZap("you@walletofsatoshi.com");
-let price=null;
+/* ====== YOUR LIGHTNING ADDRESS ====== */
+const ZAP_ADDR = "frayedcake430@walletofsatoshi.com";
+/* ==================================== */
+
+wireZap(ZAP_ADDR);
+let price = null;
 async function tick(){
-  const p=await getPrice();
-  if(p){
-    const prev=price;price=p;
-    document.getElementById('px').innerHTML='$'+money(p)+' <small>BTC / USD</small>';
-    const c=document.getElementById('chg');const d=prev?((p-prev)/prev*100):0;
-    c.textContent=(d>=0?'+':'')+d.toFixed(2)+'%';c.className=d>=0?'up':'down';
-    document.getElementById('spd').textContent=money(1e8/p);
+  const p = await getPrice();
+  if (p){
+    price = p;
+    document.getElementById('px').innerHTML = '$' + money(p) + ' <small>BTC / USD</small>';
+    document.getElementById('spd').textContent = money(1e8 / p);
     convert();
+    const c = await getChange();
+    const el = document.getElementById('chg');
+    if (c !== null){
+      el.textContent = (c >= 0 ? '+' : '') + c.toFixed(2) + '%';
+      el.className = c >= 0 ? 'up' : 'down';
+    } else { el.textContent = '—'; el.className = ''; }
   }
-  const h=await getHeight();
-  if(h){document.getElementById('hgt').textContent=money(h);
-    document.getElementById('hlv').textContent=money(Math.max(0,1050000-h))+' blocks';}
+  const h = await getHeight();
+  if (h){
+    document.getElementById('hgt').textContent = money(h);
+    document.getElementById('hlv').textContent = money(Math.max(0, 1050000 - h)) + ' blocks';
+  }
 }
 function convert(){
-  const v=parseFloat(document.getElementById('usd').value||0);
-  const out=document.getElementById('out');
-  if(!price||!v){out.textContent='—';return}
-  out.textContent='= '+money(v*1e8/price)+' sats';
+  const v = parseFloat(document.getElementById('usd').value || 0);
+  const out = document.getElementById('out');
+  if (!price || !v){ out.textContent = '—'; return; }
+  out.textContent = '= ' + money(v * 1e8 / price) + ' sats';
 }
-document.getElementById('usd').addEventListener('input',convert);
-tick();setInterval(tick,60000);
+document.getElementById('usd').addEventListener('input', convert);
+tick();
+setInterval(tick, 60000);
 </script>
 </body>
 </html>
