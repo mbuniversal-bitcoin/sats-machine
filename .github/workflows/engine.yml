@@ -5,19 +5,25 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: engine
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
-      - run: npm init -y && npm i nostr-tools ws @noble/hashes
+          node-version: 24
+      - run: npm init -y && npm i --no-audit --no-fund nostr-tools ws @noble/hashes
       - run: node scripts/engine.mjs
+      - if: always()
+        run: tail -c 2000 feed.json || echo "no feed yet"
       - run: |
           git config user.name "sats-machine"
           git config user.email "machine@users.noreply.github.com"
           git add -A
           git commit -m "run: $(date -u +%FT%TZ)" || echo "nothing to commit"
+          git pull --rebase || true
           git push
