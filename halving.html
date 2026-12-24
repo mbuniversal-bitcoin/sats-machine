@@ -4,11 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitcoin Halving Countdown — Blocks Until the Next Halving</title>
-<meta name="description" content="Live countdown to the next Bitcoin halving at block 1,050,000, with the block height, days remaining and a table of every past halving.">
-<link rel="canonical" href="https://YOUR-USERNAME.github.io/sats-machine/halving.html">
-<meta property="og:title" content="Bitcoin Halving Countdown">
-<meta property="og:description" content="Live countdown to the next Bitcoin halving at block 1,050,000.">
-<meta property="og:type" content="website">
+<meta name="description" content="Live countdown to Bitcoin halving block 1,050,000. Blocks remaining, estimated days, and the full halving history.">
+<link rel="canonical" href="https://mbuniversal-bitcoin.github.io/sats-machine/halving.html">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,19 +22,20 @@
     <div class="cell"><span>Approx. days</span><b id="days">—</b></div>
     <div class="cell"><span>Halving block</span><b>1,050,000</b></div>
   </div>
-  <div class="mono" style="margin-top:12px">Block times average ten minutes, so day estimates drift. The block number is the real target.</div>
 </div>
+
+<p class="mono" style="font-size:12px">Block times average ten minutes, so day estimates drift. The block number is the real target.</p>
 
 <h2>Past halvings</h2>
 <table>
-<thead><tr><th>Halving</th><th>Block</th><th>Date</th><th>Reward after</th></tr></thead>
-<tbody>
-<tr><td>1st</td><td>210,000</td><td>28 Nov 2012</td><td>25 BTC</td></tr>
-<tr><td>2nd</td><td>420,000</td><td>9 Jul 2016</td><td>12.5 BTC</td></tr>
-<tr><td>3rd</td><td>630,000</td><td>11 May 2020</td><td>6.25 BTC</td></tr>
-<tr><td>4th</td><td>840,000</td><td>19 Apr 2024</td><td>3.125 BTC</td></tr>
-<tr><td>5th</td><td>1,050,000</td><td>upcoming</td><td>1.5625 BTC</td></tr>
-</tbody>
+  <thead><tr><th>Halving</th><th>Block</th><th>Date</th><th>Reward after</th></tr></thead>
+  <tbody>
+    <tr><td>1st</td><td>210,000</td><td>28 Nov 2012</td><td>25 BTC</td></tr>
+    <tr><td>2nd</td><td>420,000</td><td>9 Jul 2016</td><td>12.5 BTC</td></tr>
+    <tr><td>3rd</td><td>630,000</td><td>11 May 2020</td><td>6.25 BTC</td></tr>
+    <tr><td>4th</td><td>840,000</td><td>19 Apr 2024</td><td>3.125 BTC</td></tr>
+    <tr><td>5th</td><td>1,050,000</td><td>upcoming</td><td>1.5625 BTC</td></tr>
+  </tbody>
 </table>
 
 <h2>Why it matters to a stacker</h2>
@@ -48,14 +46,16 @@
 
 <script src="app.js"></script>
 <script>
-(async function(){
-  const h=await getHeight();
-  if(!h)return;
-  document.getElementById('hgt').textContent=money(h);
-  const left=Math.max(0,1050000-h);
-  document.getElementById('left').textContent=money(left);
-  document.getElementById('days').textContent=money(left*10/1440);
-})();
+async function tick(){
+  const h = await getHeight();
+  if (!h) return;
+  const left = Math.max(0, 1050000 - h);
+  document.getElementById('hgt').textContent = money(h);
+  document.getElementById('left').textContent = money(left);
+  document.getElementById('days').textContent = money(Math.round(left * 10 / 1440));
+}
+tick();
+setInterval(tick, 600000);
 </script>
 </body>
 </html>
