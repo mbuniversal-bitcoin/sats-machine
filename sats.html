@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dollar to Satoshi Converter — How Many Sats Is a Dollar?</title>
+<meta name="description" content="Convert any dollar amount into satoshis at the live Bitcoin price. There are 100,000,000 sats in one Bitcoin — see exactly what a dollar, ten dollars or a thousand dollars buys today.">
+<link rel="canonical" href="https://YOUR-USERNAME.github.io/sats-machine/sats.html">
+<meta property="og:title" content="Dollar to Satoshi Converter">
+<meta property="og:description" content="Convert dollars to sats at the live Bitcoin price.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav><a href="/sats-machine/">Home</a><a href="sats.html">Sats converter</a><a href="halving.html">Halving countdown</a><a href="log.html">Ledger</a></nav>
+
+<h1>Dollar to Satoshi Converter</h1>
+<p>A satoshi is the smallest unit of Bitcoin. One Bitcoin is 100,000,000 sats, so a sat is one hundred-millionth of a coin. Prices in sats make small amounts readable — instead of 0.0000243 BTC, you say 2,430 sats.</p>
+
+<div class="panel">
+  <input id="usd" type="number" placeholder="Enter dollars" inputmode="decimal">
+  <div class="price" id="out" style="margin-top:14px">— <small>sats</small></div>
+  <div class="mono" id="btc">—</div>
+</div>
+
+<h2>At the current price</h2>
+<table>
+<thead><tr><th>Dollars</th><th>Sats</th><th>Bitcoin</th></tr></thead>
+<tbody id="tb"><tr><td colspan="3" class="mono">loading…</td></tr></tbody>
+</table>
+
+<h2>Why sats instead of fractions</h2>
+<p>Bitcoin is divisible, and that divisibility is the point — you do not need a whole coin. Anyone can hold any amount, down to a single sat. The denomination exists so that adoption at any price stays practical: when a coin costs tens of thousands of dollars, everyday amounts live in the sats range.</p>
+<p>This is why so much of the Bitcoin world quotes in sats. Faucets pay sats, Lightning tips are sats, and small purchases are priced in sats. The unit is a convenience, not a different asset. A sat is Bitcoin.</p>
+
+<h2>Where sats come from without buying</h2>
+<p>Faucets, tips, cashback apps and paid bounties all pay in sats. They are slow individually and steady in combination, and the <a href="/sats-machine/">front page of this site</a> covers the working methods. This page is rebuilt on the same six-hour clock as the rest of the machine, so the numbers above stay current without anyone editing them.</p>
+
+<div class="foot">Data: mempool.space. <a href="log.html">Ledger →</a></div>
+
+<script src="app.js"></script>
+<script>
+let price=null;
+function render(){
+  const v=parseFloat(document.getElementById('usd').value||0);
+  if(!price){document.getElementById('out').textContent='—';return}
+  if(!v){document.getElementById('out').innerHTML='— <small>sats</small>';document.getElementById('btc').textContent='—';return}
+  const s=Math.round(v*1e8/price);
+  document.getElementById('out').innerHTML=money(s)+' <small>sats</small>';
+  document.getElementById('btc').textContent='= '+(v/price).toFixed(8)+' BTC';
+}
+function table(){
+  if(!price)return;
+  document.getElementById('tb').innerHTML=[1,5,10,50,100,500,1000].map(d=>
+    '<tr><td>$'+d+'</td><td>'+money(d*1e8/price)+'</td><td class="mono">'+(d/price).toFixed(8)+'</td></tr>').join('');
+}
+(async()=>{
+  price=await getPrice();
+  render();table();
+  document.getElementById('usd').addEventListener('input',render);
+  setInterval(async()=>{price=await getPrice();render();table()},60000);
+})();
+</script>
+</body>
+</html>
