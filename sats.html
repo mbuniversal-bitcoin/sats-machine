@@ -4,11 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dollar to Satoshi Converter — How Many Sats Is a Dollar?</title>
-<meta name="description" content="Convert any dollar amount into satoshis at the live Bitcoin price. There are 100,000,000 sats in one Bitcoin — see exactly what a dollar, ten dollars or a thousand dollars buys today.">
-<link rel="canonical" href="https://YOUR-USERNAME.github.io/sats-machine/sats.html">
-<meta property="og:title" content="Dollar to Satoshi Converter">
-<meta property="og:description" content="Convert dollars to sats at the live Bitcoin price.">
-<meta property="og:type" content="website">
+<meta name="description" content="Convert any dollar amount to satoshis at the live Bitcoin price. One sat is one hundred-millionth of a bitcoin.">
+<link rel="canonical" href="https://mbuniversal-bitcoin.github.io/sats-machine/sats.html">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,15 +16,15 @@
 <p>A satoshi is the smallest unit of Bitcoin. One Bitcoin is 100,000,000 sats, so a sat is one hundred-millionth of a coin. Prices in sats make small amounts readable — instead of 0.0000243 BTC, you say 2,430 sats.</p>
 
 <div class="panel">
-  <input id="usd" type="number" placeholder="Enter dollars" inputmode="decimal">
-  <div class="price" id="out" style="margin-top:14px">— <small>sats</small></div>
-  <div class="mono" id="btc">—</div>
+  <input id="usd" type="number" placeholder="Dollars" inputmode="decimal">
+  <div class="mono" id="out" style="margin-top:10px">— sats</div>
+  <div class="mono" style="margin-top:10px;font-size:11px">Live price: <span id="px">—</span> USD / BTC</div>
 </div>
 
 <h2>At the current price</h2>
 <table>
-<thead><tr><th>Dollars</th><th>Sats</th><th>Bitcoin</th></tr></thead>
-<tbody id="tb"><tr><td colspan="3" class="mono">loading…</td></tr></tbody>
+  <thead><tr><th>Dollars</th><th>Sats</th><th>Bitcoin</th></tr></thead>
+  <tbody id="tbl"><tr><td>—</td><td>—</td><td>—</td></tr></tbody>
 </table>
 
 <h2>Why sats instead of fractions</h2>
@@ -41,26 +38,33 @@
 
 <script src="app.js"></script>
 <script>
-let price=null;
+const AMOUNTS = [1, 5, 10, 50, 100, 500, 1000];
+let price = null;
+
 function render(){
-  const v=parseFloat(document.getElementById('usd').value||0);
-  if(!price){document.getElementById('out').textContent='—';return}
-  if(!v){document.getElementById('out').innerHTML='— <small>sats</small>';document.getElementById('btc').textContent='—';return}
-  const s=Math.round(v*1e8/price);
-  document.getElementById('out').innerHTML=money(s)+' <small>sats</small>';
-  document.getElementById('btc').textContent='= '+(v/price).toFixed(8)+' BTC';
+  if (!price) return;
+  document.getElementById('tbl').innerHTML = AMOUNTS.map(function(d){
+    return '<tr><td>$' + d.toLocaleString() + '</td><td>' + money(d * 1e8 / price) +
+           '</td><td>' + (d / price).toFixed(8) + '</td></tr>';
+  }).join('');
 }
-function table(){
-  if(!price)return;
-  document.getElementById('tb').innerHTML=[1,5,10,50,100,500,1000].map(d=>
-    '<tr><td>$'+d+'</td><td>'+money(d*1e8/price)+'</td><td class="mono">'+(d/price).toFixed(8)+'</td></tr>').join('');
+function convert(){
+  const v = parseFloat(document.getElementById('usd').value || 0);
+  const out = document.getElementById('out');
+  if (!price || !v){ out.textContent = '— sats'; return; }
+  out.textContent = '= ' + money(v * 1e8 / price) + ' sats';
 }
-(async()=>{
-  price=await getPrice();
-  render();table();
-  document.getElementById('usd').addEventListener('input',render);
-  setInterval(async()=>{price=await getPrice();render();table()},60000);
-})();
+async function tick(){
+  const p = await getPrice();
+  if (p){
+    price = p;
+    document.getElementById('px').textContent = money(p);
+    render(); convert();
+  }
+}
+document.getElementById('usd').addEventListener('input', convert);
+tick();
+setInterval(tick, 60000);
 </script>
 </body>
 </html>
