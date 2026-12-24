@@ -1,0 +1,23 @@
+name: engine
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm init -y && npm i nostr-tools ws @noble/hashes
+      - run: node scripts/engine.mjs
+      - run: |
+          git config user.name "sats-machine"
+          git config user.email "machine@users.noreply.github.com"
+          git add -A
+          git commit -m "run: $(date -u +%FT%TZ)" || echo "nothing to commit"
+          git push
