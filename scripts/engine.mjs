@@ -24,6 +24,7 @@ const INDEXNOW = '7f3c9a2b5e1d4c8f';
 
 const toHex = (u8) => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g).map(x => parseInt(x, 16)));
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function log(...a){ console.log(new Date().toISOString(), ...a); }
 
@@ -108,20 +109,55 @@ async function pingIndexNow(){
   }
 }
 
+async function refreshStatic(p, h){
+  if (!p) return;
+  try {
+    let idx = await fs.readFile('index.html', 'utf8');
+    idx = idx.replace(/<div class="price" id="px">[\s\S]*?<\/div>/,
+      `<div class="price" id="px">$${Math.round(p).toLocaleString()} <small>BTC / USD</small></div>`);
+    idx = idx.replace(/(<b id="spd">)[^<]*(<\/b>)/, `$1${Math.round(1e8 / p).toLocaleString()}$2`);
+    if (h){
+      idx = idx.replace(/(<b id="hgt">)[^<]*(<\/b>)/, `$1${h.toLocaleString()}$2`);
+      idx = idx.replace(/(<b id="hlv">)[^<]*(<\/b>)/, `$1${Math.max(0, 1050000 - h).toLocaleString()} blocks$2`);
+    }
+    await fs.writeFile('index.html', idx);
+
+    let st = await fs.readFile('sats.html', 'utf8');
+    st = st.replace(/(<span id="px">)[^<]*(<\/span>)/, `$1${Math.round(p).toLocaleString()}$2`);
+    const rows = [1, 5, 10, 50, 100, 500, 1000].map(d =>
+      `<tr><td>$${d.toLocaleString()}</td><td>${Math.round(d * 1e8 / p).toLocaleString()}</td><td>${(d / p).toFixed(8)}</td></tr>`
+    ).join('');
+    st = st.replace(/<tbody id="tbl">[\s\S]*?<\/tbody>/, `<tbody id="tbl">${rows}</tbody>`);
+    await fs.writeFile('sats.html', st);
+
+    log('static numbers refreshed');
+  } catch (e){ log('refresh fail', e.message); }
+}
+
+async function writeFeed(feed){
+  const items = feed.slice(0, 40).map(e =>
+    `<item><title>Block ${esc(e.height || '—')} · $${esc(e.price || '—')}</title><link>${SITE}</link><guid isPermaLink="false">${esc(e.at)}</guid><pubDate>${new Date(e.at).toUTCString()}</pubDate><description>${esc(e.note || 'Autonomous run complete.')}</description></item>`
+  ).join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>The Sats Machine — run log</title><link>${SITE}</link><description>Every autonomous run, timestamped.</description><language>en</language>${items}</channel></rss>`;
+  await fs.writeFile('feed.xml', xml);
+  log('feed.xml written');
+}
+
 async function writeLog(entry){
   let feed = [];
   try { feed = JSON.parse(await fs.readFile(FEED, 'utf8')); } catch {}
   feed.unshift(entry);
   feed = feed.slice(0, 400);
   await fs.writeFile(FEED, JSON.stringify(feed, null, 2));
-  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  await writeFeed(feed);
+
   const rows = feed.slice(0, 120).map(e =>
     `<tr><td>${esc(new Date(e.at).toISOString().slice(0, 16).replace('T', ' '))}</td><td>${e.price ? '$' + esc(e.price) : '—'}</td><td>${esc(e.height || '—')}</td><td>${esc(e.sent)}</td><td class="mono">${esc(e.note || '')}</td></tr>`
   ).join('');
   const stamp = new Date().toISOString().slice(0, 13);
   const title = `Bitcoin run log ${stamp}Z — block ${feed[0] && feed[0].height ? feed[0].height : '—'}`;
   const desc = `Autonomous run at $${feed[0] && feed[0].price ? feed[0].price : '—'} per BTC. Timestamped ledger of every 6-hour cycle.`;
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}log.html"><link rel="stylesheet" href="${SITE}style.css"></head><body><nav><a href="${SITE}">Home</a><a href="${SITE}sats.html">Sats converter</a><a href="${SITE}halving.html">Halving countdown</a><a href="${SITE}log.html">Ledger</a><a href="${SITE}#zap">Zap</a></nav><h1>Proof of Machine</h1><p class="mono">Every autonomous run, timestamped. Nothing hidden.</p><table><thead><tr><th>UTC</th><th>BTC</th><th>Block</th><th>Relays</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Data: mempool.space. <a href="${SITE}#zap">Zap the machine →</a></div></body></html>`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}log.html"><link rel="alternate" type="application/rss+xml" href="${SITE}feed.xml"><link rel="stylesheet" href="${SITE}style.css"></head><body><nav><a href="${SITE}">Home</a><a href="${SITE}sats.html">Sats converter</a><a href="${SITE}halving.html">Halving countdown</a><a href="${SITE}log.html">Ledger</a><a href="${SITE}#zap">Zap</a></nav><h1>Proof of Machine</h1><p class="mono">Every autonomous run, timestamped. Nothing hidden. <a href="${SITE}feed.xml">RSS</a></p><table><thead><tr><th>UTC</th><th>BTC</th><th>Block</th><th>Relays</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Data: mempool.space. <a href="${SITE}#zap">Zap the machine →</a></div></body></html>`;
   await fs.writeFile('log.html', html);
   log('log written', feed.length, 'entries');
 }
@@ -130,6 +166,8 @@ async function main(){
   const sk = await identity();
   const p = await price();
   const h = await height();
+
+  await refreshStatic(p, h);
 
   let sent = 0;
   let note = '';
