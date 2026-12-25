@@ -18,9 +18,11 @@ jobs:
           node-version: 24
       - run: npm init -y && npm i --no-audit --no-fund nostr-tools ws @noble/hashes
       - run: node scripts/engine.mjs
+        continue-on-error: true
       - if: always()
         run: tail -c 2000 feed.json || echo "no feed yet"
-      - run: |
+      - if: always()
+        run: |
           git config user.name "sats-machine"
           git config user.email "machine@users.noreply.github.com"
           git add -A
