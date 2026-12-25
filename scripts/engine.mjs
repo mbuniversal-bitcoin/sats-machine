@@ -1,10 +1,18 @@
 // The Sats Machine — autonomous engine. Runs on a timer, publishes itself.
 import fs from 'node:fs/promises';
-import WebSocket from 'ws';
-globalThis.WebSocket = WebSocket;
-const { generateSecretKey, finalizeEvent } = await import('nostr-tools/pure');
-const { Relay } = await import('nostr-tools/relay');
-const { bytesToHex } = await import('@noble/hashes/utils');
+import { randomBytes } from 'node:crypto';
+
+let nostr = null;
+try {
+  const { default: WebSocket } = await import('ws');
+  globalThis.WebSocket = WebSocket;
+  const pure = await import('nostr-tools/pure');
+  const relay = await import('nostr-tools/relay');
+  nostr = { finalizeEvent: pure.finalizeEvent, Relay: relay.Relay };
+  console.log('nostr modules loaded');
+} catch (e) {
+  console.log('nostr modules unavailable:', e.message);
+}
 
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER || 'mbuniversal-bitcoin';
 const REPO = (process.env.GITHUB_REPOSITORY || 'x/sats-machine').split('/')[1];
@@ -14,12 +22,15 @@ const KEYFILE = 'nostr-key.json';
 const FEED = 'feed.json';
 const INDEXNOW = '7f3c9a2b5e1d4c8f';
 
+const toHex = (u8) => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+const fromHex = (hex) => Uint8Array.from(hex.match(/../g).map(x => parseInt(x, 16)));
+
 function log(...a){ console.log(new Date().toISOString(), ...a); }
 
 async function identity(){
   try { return JSON.parse(await fs.readFile(KEYFILE, 'utf8')).sk; }
   catch {
-    const sk = bytesToHex(generateSecretKey());
+    const sk = toHex(randomBytes(32));
     await fs.writeFile(KEYFILE, JSON.stringify({ sk, born: new Date().toISOString() }, null, 2));
     log('new identity created');
     return sk;
@@ -69,10 +80,11 @@ function draft(p, h){
 }
 
 async function broadcast(ev){
+  if (!nostr) return 0;
   let sent = 0;
   for (const url of RELAYS){
     try {
-      const relay = await Relay.connect(url);
+      const relay = await nostr.Relay.connect(url);
       await relay.publish(ev);
       relay.close();
       sent++;
@@ -109,7 +121,7 @@ async function writeLog(entry){
   const stamp = new Date().toISOString().slice(0, 13);
   const title = `Bitcoin run log ${stamp}Z — block ${feed[0] && feed[0].height ? feed[0].height : '—'}`;
   const desc = `Autonomous run at $${feed[0] && feed[0].price ? feed[0].price : '—'} per BTC. Timestamped ledger of every 6-hour cycle.`;
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}log.html"><link rel="stylesheet" href="style.css"></head><body><nav><a href="/sats-machine/">Home</a><a href="sats.html">Sats converter</a><a href="halving.html">Halving countdown</a><a href="log.html">Ledger</a></nav><h1>Proof of Machine</h1><p class="mono">Every autonomous run, timestamped. Nothing hidden.</p><table><thead><tr><th>UTC</th><th>BTC</th><th>Block</th><th>Relays</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${SITE}log.html"><link rel="stylesheet" href="${SITE}style.css"></head><body><nav><a href="${SITE}">Home</a><a href="${SITE}sats.html">Sats converter</a><a href="${SITE}halving.html">Halving countdown</a><a href="${SITE}log.html">Ledger</a><a href="${SITE}#zap">Zap</a></nav><h1>Proof of Machine</h1><p class="mono">Every autonomous run, timestamped. Nothing hidden.</p><table><thead><tr><th>UTC</th><th>BTC</th><th>Block</th><th>Relays</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Data: mempool.space. <a href="${SITE}#zap">Zap the machine →</a></div></body></html>`;
   await fs.writeFile('log.html', html);
   log('log written', feed.length, 'entries');
 }
@@ -125,12 +137,13 @@ async function main(){
     let feed = [];
     try { feed = JSON.parse(await fs.readFile(FEED, 'utf8')); } catch {}
     try {
-      const ev = finalizeEvent({
+      if (!nostr) throw new Error('nostr module missing');
+      const ev = nostr.finalizeEvent({
         kind: 1,
         created_at: Math.floor(Date.now() / 1000),
         tags: [['t', 'bitcoin'], ['t', 'sats']],
         content: draft(p, h)[feed.length % 8]
-      }, Uint8Array.from(sk.match(/../g).map(x => parseInt(x, 16))));
+      }, fromHex(sk));
       sent = await broadcast(ev);
       if (!sent) note = 'no relays';
     } catch (e){ note = 'nostr: ' + e.message; log('nostr fail', e.message); }
@@ -141,8 +154,11 @@ async function main(){
   await writeLog({ at: new Date().toISOString(), price: p ? Math.round(p) : null, height: h, sent, note });
   await pingIndexNow();
   log('run complete · price', p, '· relays', sent);
-
-  if (!p && !h) process.exit(1);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(async e => {
+  console.error(e);
+  try {
+    await writeLog({ at: new Date().toISOString(), price: null, height: null, sent: 0, note: 'engine error: ' + e.message });
+  } catch (e2) { console.error('log write failed', e2.message); }
+});
