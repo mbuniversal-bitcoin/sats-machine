@@ -3,6 +3,7 @@ const MEMPOOL_HEIGHT = 'https://mempool.space/api/blocks/tip/height';
 const COINGECKO = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true';
 const LN_ADDR = 'frayedcake430@walletofsatoshi.com';
 const LN_HOST = 'https://walletofsatoshi.com';
+const QR_API = 'https://api.qrserver.com/v1/create-qr-code/';
 
 async function getPrice(){
   try {
@@ -42,14 +43,35 @@ function zapMsg(t){
   if (m) m.textContent = t;
 }
 
+function qrElement(data, size){
+  const img = document.createElement('img');
+  img.id = 'qr';
+  img.alt = 'QR code';
+  img.width = size;
+  img.height = size;
+  img.style.cssText = 'width:' + size + 'px;height:' + size + 'px;background:#fff;padding:8px;border-radius:10px;display:block';
+  img.src = QR_API + '?size=' + size + 'x' + size + '&margin=0&data=' + encodeURIComponent(data);
+  img.onerror = function(){
+    const c = document.createElement('canvas');
+    c.id = 'qr';
+    c.width = size;
+    c.height = size;
+    c.style.cssText = 'width:' + size + 'px;height:' + size + 'px;background:#fff;padding:8px;border-radius:10px;display:block';
+    if (img.parentNode) img.parentNode.replaceChild(c, img);
+    if (window.QRCode) QRCode.toCanvas(c, data, { margin: 1, width: size, color: { dark: '#000', light: '#fff' } });
+  };
+  return img;
+}
+
 let invBox = null;
 
 function clearInvoice(){
   if (invBox && invBox.parentNode) invBox.parentNode.removeChild(invBox);
   invBox = null;
-  if (window.QRCode && document.getElementById('qr')){
-    QRCode.toCanvas(document.getElementById('qr'), 'lightning:' + LN_ADDR,
-      { margin: 1, width: 150, color: { dark: '#000', light: '#fff' } });
+  const q = document.getElementById('qr');
+  if (q){
+    const fresh = qrElement('lightning:' + LN_ADDR, 150);
+    if (q.parentNode) q.parentNode.replaceChild(fresh, q);
   }
 }
 
@@ -66,11 +88,7 @@ function showInvoice(sats, pr){
   head.textContent = 'Invoice for ' + sats.toLocaleString() + ' sats';
   box.appendChild(head);
 
-  const canvas = document.createElement('canvas');
-  canvas.width = 220;
-  canvas.height = 220;
-  canvas.style.cssText = 'width:220px;height:220px';
-  box.appendChild(canvas);
+  box.appendChild(qrElement('lightning:' + pr, 220));
 
   const code = document.createElement('div');
   code.className = 'mono';
@@ -117,11 +135,6 @@ function showInvoice(sats, pr){
   box.appendChild(hint);
 
   host.appendChild(box);
-
-  if (window.QRCode){
-    QRCode.toCanvas(canvas, 'lightning:' + pr,
-      { margin: 1, width: 220, color: { dark: '#000', light: '#fff' } });
-  }
 }
 
 async function zap(sats){
@@ -147,9 +160,9 @@ async function zap(sats){
 function wireZap(addr){
   const a = document.getElementById('addr');
   if (a) a.textContent = addr;
-  if (window.QRCode && document.getElementById('qr')){
-    QRCode.toCanvas(document.getElementById('qr'), 'lightning:' + addr,
-      { margin: 1, width: 150, color: { dark: '#000', light: '#fff' } });
+  const oldQr = document.getElementById('qr');
+  if (oldQr && oldQr.parentNode){
+    oldQr.parentNode.replaceChild(qrElement('lightning:' + addr, 150), oldQr);
   }
   window.copyAddr = async function(){
     try {
