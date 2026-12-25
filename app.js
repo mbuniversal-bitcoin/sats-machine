@@ -43,22 +43,22 @@ function zapMsg(t){
   if (m) m.textContent = t;
 }
 
-function qrElement(data, size){
+function qrElement(data, maxPx, margin){
+  const m = (margin == null) ? 12 : margin;
   const img = document.createElement('img');
   img.id = 'qr';
   img.alt = 'QR code';
-  img.width = size;
-  img.height = size;
-  img.style.cssText = 'width:' + size + 'px;height:' + size + 'px;background:#fff;padding:8px;border-radius:10px;display:block';
-  img.src = QR_API + '?size=' + size + 'x' + size + '&margin=0&data=' + encodeURIComponent(data);
+  img.style.cssText = 'display:block;width:100%;max-width:' + maxPx + 'px;background:#fff;border-radius:10px;cursor:zoom-in';
+  img.src = QR_API + '?size=' + maxPx + 'x' + maxPx + '&margin=' + m + '&ecc=L&data=' + encodeURIComponent(data);
+  img.onclick = function(){ window.open(img.src, '_blank'); };
   img.onerror = function(){
     const c = document.createElement('canvas');
     c.id = 'qr';
-    c.width = size;
-    c.height = size;
-    c.style.cssText = 'width:' + size + 'px;height:' + size + 'px;background:#fff;padding:8px;border-radius:10px;display:block';
+    c.width = maxPx;
+    c.height = maxPx;
+    c.style.cssText = 'display:block;width:100%;max-width:' + maxPx + 'px;background:#fff;border-radius:10px';
     if (img.parentNode) img.parentNode.replaceChild(c, img);
-    if (window.QRCode) QRCode.toCanvas(c, data, { margin: 1, width: size, color: { dark: '#000', light: '#fff' } });
+    if (window.QRCode) QRCode.toCanvas(c, data, { margin: 4, width: maxPx, color: { dark: '#000', light: '#fff' } });
   };
   return img;
 }
@@ -70,7 +70,7 @@ function clearInvoice(){
   invBox = null;
   const q = document.getElementById('qr');
   if (q){
-    const fresh = qrElement('lightning:' + LN_ADDR, 150);
+    const fresh = qrElement('lightning:' + LN_ADDR, 150, 8);
     if (q.parentNode) q.parentNode.replaceChild(fresh, q);
   }
 }
@@ -88,11 +88,17 @@ function showInvoice(sats, pr){
   head.textContent = 'Invoice for ' + sats.toLocaleString() + ' sats';
   box.appendChild(head);
 
-  box.appendChild(qrElement('lightning:' + pr, 220));
+  box.appendChild(qrElement('lightning:' + pr, 380, 20));
+
+  const tapHint = document.createElement('div');
+  tapHint.className = 'mono';
+  tapHint.style.cssText = 'font-size:11px;margin-top:8px';
+  tapHint.textContent = 'On a laptop? Click the code to open it full size, then scan with your phone.';
+  box.appendChild(tapHint);
 
   const code = document.createElement('div');
   code.className = 'mono';
-  code.style.cssText = 'font-size:10px;margin-top:10px;max-height:64px;overflow:hidden';
+  code.style.cssText = 'font-size:10px;margin-top:10px;max-height:56px;overflow:hidden';
   code.textContent = pr;
   box.appendChild(code);
 
@@ -131,7 +137,7 @@ function showInvoice(sats, pr){
   const hint = document.createElement('div');
   hint.className = 'mono';
   hint.style.cssText = 'font-size:11px;margin-top:10px';
-  hint.textContent = 'No wallet on this device? Scan the code with your phone, or copy the invoice into your wallet. Invoices expire after a while, so tap Reset and pick the amount again if it goes stale.';
+  hint.textContent = 'Invoices expire after a while, so tap Reset and pick the amount again if it goes stale.';
   box.appendChild(hint);
 
   host.appendChild(box);
@@ -162,7 +168,7 @@ function wireZap(addr){
   if (a) a.textContent = addr;
   const oldQr = document.getElementById('qr');
   if (oldQr && oldQr.parentNode){
-    oldQr.parentNode.replaceChild(qrElement('lightning:' + addr, 150), oldQr);
+    oldQr.parentNode.replaceChild(qrElement('lightning:' + addr, 150, 8), oldQr);
   }
   window.copyAddr = async function(){
     try {
