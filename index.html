@@ -19,7 +19,7 @@
 </head>
 <body>
 
-<nav><a href="/sats-machine/">Home</a><a href="sats.html">Sats converter</a><a href="halving.html">Halving countdown</a><a href="log.html">Ledger</a></nav>
+<nav><a href="/sats-machine/">Home</a><a href="sats.html">Sats converter</a><a href="halving.html">Halving countdown</a><a href="log.html">Ledger</a><a href="#zap">Zap</a></nav>
 
 <span class="tag"><span class="dot"></span>MACHINE ONLINE · REPUBLISHES EVERY 6 HOURS</span>
 <h1>The Sats Machine</h1>
@@ -37,23 +37,29 @@
   <div class="mono" id="out" style="margin-top:10px">—</div>
 </div>
 
-<h2>Feed the machine</h2>
+<h2 id="zap">Feed the machine</h2>
 <div class="panel zap">
   <canvas id="qr" width="150" height="150"></canvas>
   <div style="flex:1;min-width:200px">
     <div style="font-weight:700;margin-bottom:6px">Zap the machine</div>
     <div class="mono" id="addr">frayedcake430@walletofsatoshi.com</div>
+    <div class="row" id="zapbtns">
+      <button data-sats="100">100</button>
+      <button data-sats="1000">1,000</button>
+      <button data-sats="2500">2,500</button>
+      <button data-sats="25000">25,000</button>
+    </div>
     <div class="row">
-      <button onclick="copyAddr()">Copy address</button>
+      <button class="ghost" onclick="copyAddr()">Copy address</button>
       <button class="ghost" onclick="openLn()">Open in wallet</button>
     </div>
-    <div class="mono" style="margin-top:10px;font-size:11px">Every zap buys the machine another month of running.</div>
+    <div class="mono" id="zapmsg" style="margin-top:10px;font-size:11px">Tap an amount — your wallet opens with the invoice ready.</div>
   </div>
 </div>
 
 <h2>Get your name on the wall</h2>
 <div class="panel">
-  <p style="margin-top:0">Zap <b>2,500 sats</b> with your name in the message and you go on the supporters wall below, permanently. 25,000 sats puts your logo in the sponsor slot for a month.</p>
+  <p style="margin-top:0">Zap <b>2,500 sats</b> with the name you want shown in the message and you go on the supporters wall below. 25,000 sats puts your logo in the sponsor slot for a month. Names are added by hand, so allow a day.</p>
   <div class="wall"><span>waiting for the first name</span></div>
 </div>
 
@@ -66,7 +72,14 @@
 </ol>
 
 <h2>Sponsor slot</h2>
-<div class="sponsor">Your logo and link, seen by every visitor. <b>Sold for sats.</b> One sponsor at a time — zap and say hello.</div>
+<div class="sponsor">Your logo and link, seen by every visitor. <b>Sold for sats.</b> One sponsor at a time — zap 25,000 sats and say hello in the message.</div>
+
+<h2>Get sats without buying</h2>
+<div class="aff">
+  <a href="PASTE-YOUR-REFERRAL-LINK">Swap for sats</a>
+  <a href="PASTE-YOUR-FAUCET-LINK">Sats faucet</a>
+  <a href="PASTE-YOUR-WALLET-LINK">Lightning wallet</a>
+</div>
 
 <h2>Tools</h2>
 <ul>
@@ -75,7 +88,7 @@
 </ul>
 
 <div class="foot">
-  Data: mempool.space. Rebuilt by <code>scripts/engine.mjs</code>. <a href="log.html">Proof of Machine ledger →</a><br>
+  Data: mempool.space. Rebuilt by <code>scripts/engine.mjs</code>. <a href="log.html">Proof of Machine ledger →</a> · <a href="#zap">Zap the machine →</a><br>
   Not financial advice. Price can go anywhere.
 </div>
 
