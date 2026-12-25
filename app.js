@@ -42,8 +42,91 @@ function zapMsg(t){
   if (m) m.textContent = t;
 }
 
+let invBox = null;
+
+function clearInvoice(){
+  if (invBox && invBox.parentNode) invBox.parentNode.removeChild(invBox);
+  invBox = null;
+  if (window.QRCode && document.getElementById('qr')){
+    QRCode.toCanvas(document.getElementById('qr'), 'lightning:' + LN_ADDR,
+      { margin: 1, width: 150, color: { dark: '#000', light: '#fff' } });
+  }
+}
+
+function showInvoice(sats, pr){
+  const host = document.querySelector('.panel.zap');
+  if (!host) return;
+
+  const box = document.createElement('div');
+  box.id = 'invbox';
+  box.style.cssText = 'flex-basis:100%;border-top:1px solid #26262b;margin-top:14px;padding-top:14px';
+
+  const head = document.createElement('div');
+  head.style.cssText = 'font-weight:700;margin-bottom:8px';
+  head.textContent = 'Invoice for ' + sats.toLocaleString() + ' sats';
+  box.appendChild(head);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 220;
+  canvas.height = 220;
+  canvas.style.cssText = 'width:220px;height:220px';
+  box.appendChild(canvas);
+
+  const code = document.createElement('div');
+  code.className = 'mono';
+  code.style.cssText = 'font-size:10px;margin-top:10px;max-height:64px;overflow:hidden';
+  code.textContent = pr;
+  box.appendChild(code);
+
+  const row = document.createElement('div');
+  row.className = 'row';
+
+  const openBtn = document.createElement('button');
+  openBtn.textContent = 'Open wallet';
+  openBtn.onclick = function(){ location.href = 'lightning:' + pr; };
+  row.appendChild(openBtn);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'ghost';
+  copyBtn.textContent = 'Copy invoice';
+  copyBtn.onclick = async function(){
+    try {
+      await navigator.clipboard.writeText(pr);
+      zapMsg('Invoice copied — paste it into your wallet.');
+    } catch (e) {
+      zapMsg('Copy blocked — long-press the invoice text to copy it.');
+    }
+  };
+  row.appendChild(copyBtn);
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'ghost';
+  resetBtn.textContent = 'Reset';
+  resetBtn.onclick = function(){
+    clearInvoice();
+    zapMsg('Tap an amount — an invoice appears here.');
+  };
+  row.appendChild(resetBtn);
+
+  box.appendChild(row);
+
+  const hint = document.createElement('div');
+  hint.className = 'mono';
+  hint.style.cssText = 'font-size:11px;margin-top:10px';
+  hint.textContent = 'No wallet on this device? Scan the code with your phone, or copy the invoice into your wallet. Invoices expire after a while, so tap Reset and pick the amount again if it goes stale.';
+  box.appendChild(hint);
+
+  host.appendChild(box);
+
+  if (window.QRCode){
+    QRCode.toCanvas(canvas, 'lightning:' + pr,
+      { margin: 1, width: 220, color: { dark: '#000', light: '#fff' } });
+  }
+}
+
 async function zap(sats){
   zapMsg('Building invoice…');
+  clearInvoice();
   try {
     const metaRes = await fetch(LN_HOST + '/.well-known/lnurlp/frayedcake430');
     const meta = await metaRes.json();
@@ -52,11 +135,12 @@ async function zap(sats){
     const invRes = await fetch(meta.callback + '?amount=' + ms);
     const inv = await invRes.json();
     if (!inv.pr) throw new Error('no invoice');
+    showInvoice(sats, inv.pr);
+    zapMsg('Invoice ready. Scan the code, press Open wallet, or copy it.');
     location.href = 'lightning:' + inv.pr;
-    zapMsg(sats.toLocaleString() + ' sats — invoice open in your wallet.');
   } catch (e) {
-    location.href = 'lightning:' + LN_ADDR;
-    zapMsg('Wallet opened — enter ' + sats.toLocaleString() + ' sats.');
+    clearInvoice();
+    zapMsg('Could not build an invoice. Use the address or the QR code below.');
   }
 }
 
